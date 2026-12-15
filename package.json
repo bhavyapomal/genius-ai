@@ -26,7 +26,7 @@
     "clsx": "^2.1.1",
     "crisp-sdk-web": "^1.0.25",
     "lucide-react": "^0.453.0",
-    "next": "^15.0.3",
+    "next": "^15.5.29",
     "openai": "^4.66.1",
     "react": "^18",
     "react-dom": "^18",
