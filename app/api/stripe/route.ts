@@ -6,7 +6,6 @@ import prismadb from "@/lib/prismadb";
 import { stripe } from "@/lib/stripe";
 
 import { absoluteUrl } from "@/lib/utils";
-import { url } from "inspector";
 
 const settingsUrl = absoluteUrl("/settings");
 

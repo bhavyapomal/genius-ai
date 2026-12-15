@@ -24,7 +24,7 @@ const SubscriptionButton = ({
 
             window.location.href = response.data.url;
 
-        } catch (error) {
+        } catch {
             toast.error("Something went wrong");
         } finally {
             setLoading(false);

@@ -6,7 +6,7 @@ import { Code } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 // Use ChatCompletionMessageParam as requested
-import { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
+// import { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 
@@ -25,13 +25,19 @@ import { cn } from "@/lib/utils";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
 
-type MessageType = string | any[] | null | undefined;
+// type MessageType = string | any[] | null | undefined;
+
+type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
 
 const CodePage = () => {
   const proModal = useProModal();
   const router = useRouter();
-  const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([]); // Use ChatCompletionMessageParam type for messages
-
+  // const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([]); // Use ChatCompletionMessageParam type for messages
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -44,24 +50,60 @@ const CodePage = () => {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       // Use ChatCompletionMessageParam for the user message
-      const userMessage: ChatCompletionMessageParam = {
-        role: "user", // This should now work since we're using ChatCompletionMessageParam
+      // const userMessage: ChatCompletionMessageParam = {
+      //   role: "user", // This should now work since we're using ChatCompletionMessageParam
+      //   content: values.prompt,
+      // };
+      // const newMessages = [...messages, userMessage];
+
+      // const response = await axios.post("/api/code", {
+      //   messages: newMessages,
+      // });
+
+      // // Assuming response.data is an assistant message
+      // setMessages((current) => [...current, userMessage, response.data]);
+
+
+      const userMessage: ChatMessage = {
+        role: "user",
         content: values.prompt,
       };
+      
       const newMessages = [...messages, userMessage];
+      
+      // const response = await axios.post<ChatMessage>("/api/code", {
+      //   messages: newMessages,
+      // });
 
-      const response = await axios.post("/api/code", {
+      const response = await axios.post<{
+        role: "assistant";
+        content: string | null;
+      }>("/api/code", {
         messages: newMessages,
       });
-
-      // Assuming response.data is an assistant message
-      setMessages((current) => [...current, userMessage, response.data]);
-      form.reset();
-    } catch (error: any) {
       
-      if (error?.response?.status === 403) {
+      setMessages((current) => [
+        ...current,
+        userMessage,
+        {
+          role: "assistant",
+          content: response.data.content ?? "",
+        },
+      ]);
+
+      form.reset();
+    } catch (error: unknown) {
+      // catch (error: any) {
+
+      //   if (error?.response?.status === 403) {
+      //     proModal.onOpen();
+      //   }else {
+      //     toast.error("Something went wrong");
+      //   }
+      // }
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
         proModal.onOpen();
-      }else {
+      } else {
         toast.error("Something went wrong");
       }
     } finally {
@@ -69,21 +111,35 @@ const CodePage = () => {
     }
   };
 
-  const renderMessageContent = (message: MessageType) => {
-    if (typeof message === "string") {
-      return message;
-    } else if (Array.isArray(message)) {
-      return message.map((part, index) => {
-        if (typeof part === "string") {
-          return <span key={index}>{part}</span>;
-        } else if ("text" in part) {
-          return <span key={index}>{part.text}</span>;
-        }
-        return null;
-      });
-    }
-    return null;
-  };
+  // const renderMessageContent = (message: MessageType) => {
+  //   if (typeof message === "string") {
+  //     return message;
+  //   } else if (Array.isArray(message)) {
+  //     return message.map((part, index) => {
+  //       if (typeof part === "string") {
+  //         return <span key={index}>{part}</span>;
+  //       } else if ("text" in part) {
+  //         return <span key={index}>{part.text}</span>;
+  //       }
+  //       return null;
+  //     });
+  //   }
+  //   return null;
+  // };
+
+  // const renderMessageContent = (
+  //   content: ChatCompletionMessageParam["content"],
+  // ): string => {
+  //   if (typeof content === "string") {
+  //     return content;
+  //   }
+
+  //   if (Array.isArray(content)) {
+  //     return content.map((part) => ("text" in part ? part.text : "")).join("");
+  //   }
+
+  //   return "";
+  // };
 
   return (
     <div>
@@ -146,28 +202,26 @@ const CodePage = () => {
                   "p-8 w-full flex item-start gap-x-8 rounded-lg",
                   message.role === "user"
                     ? "bg-white border border-black/10"
-                    : "bg-muted"
+                    : "bg-muted",
                 )}
               >
                 {message.role === "user" ? <UserAvatar /> : <BotAvatar />}
 
-                <ReactMarkdown 
+                <ReactMarkdown
                   components={{
-                    pre: ({ node, ...props}) => (
+                    pre: ({ ...props }) => (
                       <div className="overflow-auto w-full my-2 bg-black/10 p-2 rounded-lg">
                         <pre {...props} />
                       </div>
                     ),
-                    code: ({ node, ...props}) => (
-                      <code
-                        className="bg-black/10 rounded-lg p-1" {...props}
-                      />
+                    code: ({ ...props }) => (
+                      <code className="bg-black/10 rounded-lg p-1" {...props} />
                     ),
                   }}
-
                   className="text-sm overflow-hidden leading-7"
                 >
-                  {renderMessageContent(message.content) as string || ""}
+                {message.content}
+                  {/* {(renderMessageContent(message.content) as string) || ""} */}
                 </ReactMarkdown>
               </div>
             ))}

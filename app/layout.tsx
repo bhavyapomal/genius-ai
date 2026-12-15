@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import ModalProvider from "@/components/modal-provider";
@@ -11,23 +11,6 @@ const inter = Inter({
   variable: "--font-inter",
   weight: ["400", "600"],
 });
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  weight: ["400", "600"],
-});
-
-// const geistSans = localFont({
-//   src: "./fonts/GeistVF.woff",
-//   variable: "--font-geist-sans",
-//   weight: "100 900",
-// });
-// const geistMono = localFont({
-//   src: "./fonts/GeistMonoVF.woff",
-//   variable: "--font-geist-mono",
-//   weight: "100 900",
-// });
 
 export const metadata: Metadata = {
   title: "Genius",
@@ -49,7 +32,7 @@ export default function RootLayout({
       >
         <html lang="en">
           <CrispProvider />
-          <body className={`${inter.variable} ${inter.variable} antialiased`}>
+          <body className={`${inter.variable} antialiased`}>
             <ModalProvider />
             <ToasterProvider />
             {children}
@@ -57,7 +40,4 @@ export default function RootLayout({
         </html>
       </ClerkProvider>
   );
-}
-function localFont(arg0: { src: string; variable: string; weight: string }) {
-  throw new Error("Function not implemented.");
 }

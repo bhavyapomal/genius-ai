@@ -1,4 +1,4 @@
-import { UserProfile, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 export const UserAvatar = () => {

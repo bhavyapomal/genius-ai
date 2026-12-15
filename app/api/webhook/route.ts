@@ -4,69 +4,102 @@ import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
 import { stripe } from "@/lib/stripe";
-import { subscribe } from "diagnostics_channel";
 
-export async function POST(req:Request) {
-    const body = await req.text();
-    const signature = (await headers()).get("Stripe-Signature") as string;
+export async function POST(req: Request) {
+  const body = await req.text();
+  const signature = (await headers()).get("Stripe-Signature");
 
-    let event: Stripe.Event;
+  if (!signature) {
+    return new NextResponse("Missing Stripe signature", { status: 400 });
+  }
 
-    try {
+  let event: Stripe.Event;
 
-        event = stripe.webhooks.constructEvent(
-            body,
-            signature,
-            process.env.STRIPE_WEBHOOK_SECRET!
-        );
-        
-    } catch (error: any) {
-        return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
-    }
+  try {
+    event = stripe.webhooks.constructEvent(
+      body,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET!,
+    );
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unknown webhook error";
 
-    const session = event.data.object as Stripe.Checkout.Session;
+    return new NextResponse(`Webhook Error: ${message}`, {
+      status: 400,
+    });
+  }
 
+  try {
     if (event.type === "checkout.session.completed") {
-        const subscription = await stripe.subscriptions.retrieve(
-            session.subscription as string
-        );
-        
-        if (!session?.metadata?.userId) {
-            return new NextResponse("User Id is required", { status: 400 });
-        }
-        
-        await prismadb.userSubscription.create({
-            data: {
-                userId: session?.metadata?.userId,
-                stripeSubscriptionId: subscription.id,
-                stripeCustomerId: subscription.customer as string,
-                stripePriceId: subscription.items.data[0].price.id,
-                stripeCurrentPeriodEnd: new Date(
-                    subscription.current_period_end * 1000
-                ),
-            },
-        });
-    }
+      const session = event.data.object as Stripe.Checkout.Session;
 
+      const userId = session.metadata?.userId;
+      const subscriptionId = session.subscription;
+
+      if (!userId || typeof subscriptionId !== "string") {
+        return new NextResponse("User Id or Subscription Id is required", {
+          status: 400,
+        });
+      }
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+      await prismadb.userSubscription.upsert({
+        where: { userId },
+        update: {
+          stripeSubscriptionId: subscription.id,
+          stripeCustomerId: subscription.customer as string,
+          stripePriceId: subscription.items.data[0].price.id,
+          stripeCurrentPeriodEnd: new Date(
+            subscription.current_period_end * 1000,
+          ),
+        },
+        create: {
+          userId,
+          stripeSubscriptionId: subscription.id,
+          stripeCustomerId: subscription.customer as string,
+          stripePriceId: subscription.items.data[0].price.id,
+          stripeCurrentPeriodEnd: new Date(
+            subscription.current_period_end * 1000,
+          ),
+        },
+      });
+    }
 
     if (event.type === "invoice.payment_succeeded") {
-        const subscription = await stripe.subscriptions.retrieve(
-            session.subscription as string
-        );
+      const invoice = event.data.object as Stripe.Invoice;
 
-        await prismadb.userSubscription.update({
-            where: {
-                stripeSubscriptionId: subscription.id,
-            },
-            data: {
-                stripePriceId: subscription.items.data[0].price.id,
-                stripeCurrentPeriodEnd: new Date(
-                    subscription.current_period_end * 1000
-                ),
-            }
-        });
+      const subscriptionId =
+        typeof invoice.subscription === "string"
+          ? invoice.subscription
+          : invoice.subscription?.id;
+
+      if (!subscriptionId) {
+        return new NextResponse(null, { status: 200 });
+      }
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+      await prismadb.userSubscription.updateMany({
+        where: {
+          stripeSubscriptionId: subscription.id,
+        },
+        data: {
+          stripePriceId: subscription.items.data[0].price.id,
+          stripeCurrentPeriodEnd: new Date(
+            subscription.current_period_end * 1000,
+          ),
+        },
+      });
     }
 
     return new NextResponse(null, { status: 200 });
+  } catch (error: unknown) {
+    console.error("[STRIPE_WEBHOOK_ERROR]", error);
 
+    return new NextResponse("Webhook processing failed", {
+      status: 500,
+    });
+  }
 }

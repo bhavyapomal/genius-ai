@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
-import { icons, LucideIcon } from "lucide-react";
-import { title } from "process";
+import { LucideIcon } from "lucide-react";
 import React from "react";
 
 interface HeadingProps {

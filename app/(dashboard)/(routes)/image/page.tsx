@@ -16,9 +16,6 @@ import { useState } from "react";
 
 import Empty from "@/components/empty";
 import Loader from "@/components/loader";
-import { cn } from "@/lib/utils";
-import { UserAvatar } from "@/components/user-avatar";
-import { BotAvatar } from "@/components/bot-avatar";
 import {
   Select,
   SelectContent,
@@ -31,17 +28,15 @@ import Image from "next/image";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
 
-type MessageType = string | any[] | null | undefined;
-
 // Define default images (you can add more if needed)
-const defaultImages = [
-  "/logoIcon.png",
-  "/logoIcon.png",
-  "/logoIcon.png",
-  "/logoIcon.png",
-  "/logoIcon.png",
-  // add more default image URLs if needed
-];
+// const defaultImages = [
+//   "/logoIcon.png",
+//   "/logoIcon.png",
+//   "/logoIcon.png",
+//   "/logoIcon.png",
+//   "/logoIcon.png",
+//   // add more default image URLs if needed
+// ];
 
 const ImagePage = () => {
   const proModal = useProModal();
@@ -70,15 +65,22 @@ const ImagePage = () => {
       setImages(urls);
 
       form.reset();
-    } catch (error: any) {
-      
-      if (error?.response?.status === 403) {
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
         proModal.onOpen();
-      }else {
+      } else {
         toast.error("Something went wrong");
       }
-
     } finally {
+      // catch (error: any) {
+
+      //   if (error?.response?.status === 403) {
+      //     proModal.onOpen();
+      //   }else {
+      //     toast.error("Something went wrong");
+      //   }
+
+      // }
       router.refresh();
     }
   };
@@ -197,26 +199,23 @@ const ImagePage = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-8">
             {images.map((src) => (
-              <Card
-                key={src}
-                className="rounded-lg overflow-hidden"
-              >
+              <Card key={src} className="rounded-lg overflow-hidden">
                 <div className="relative aspect-square">
-                  <Image 
-                    alt="Image"
-                    fill
-                    src={src}
-                  />
+                  <Image alt="Image" fill src={src} />
                 </div>
                 <CardFooter className="p-2">
-                  <Button onClick={() => window.open(src)} variant="secondary" className="w-full ">
-                    <Download className="h-4 w-4 mr-2"/>
+                  <Button
+                    onClick={() => window.open(src)}
+                    variant="secondary"
+                    className="w-full "
+                  >
+                    <Download className="h-4 w-4 mr-2" />
                     Download
                   </Button>
                 </CardFooter>
               </Card>
             ))}
-            </div>
+          </div>
         </div>
       </div>
     </div>

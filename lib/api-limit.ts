@@ -1,11 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
-
 import prismadb from "@/lib/prismadb";
 import { MAX_FREE_COUNTS } from "@/constants";
-import { use } from "react";
 
 export const increaseApiLimit = async () => {
-    const { userId } = auth();
+    const { userId } = await auth();
 
     if (!userId) {
         return;
@@ -30,7 +28,7 @@ export const increaseApiLimit = async () => {
 };
 
 export const checkApiLimit = async () => {
-    const { userId } = auth();
+    const { userId } = await auth();
 
     if (!userId) {
         return false;
@@ -49,22 +47,45 @@ export const checkApiLimit = async () => {
     }
 };
 
+
 export const getApiLimitCount = async () => {
-    const { userId } = auth();
+    const { userId } = await auth();
 
     if (!userId) {
-        return 0
+        return 0;
     }
 
-    const userApiLimit = await prismadb.userApiLimit.findUnique({
+    const userApiLimit = await prismadb.userApiLimit.upsert({
         where: {
-            userId
-        }
+            userId,
+        },
+        update: {},
+        create: {
+            userId,
+            count: 0,
+        },
     });
-
-    if (!userApiLimit) {
-        return 0
-    }
 
     return userApiLimit.count;
 };
+
+
+// export const getApiLimitCount = async () => {
+//     const { userId } = await auth();
+
+//     if (!userId) {
+//         return 0
+//     }
+
+//     const userApiLimit = await prismadb.userApiLimit.findUnique({
+//         where: {
+//             userId
+//         }
+//     });
+
+//     if (!userApiLimit) {
+//         return 0
+//     }
+
+//     return userApiLimit.count;
+// };

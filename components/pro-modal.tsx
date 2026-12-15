@@ -2,7 +2,7 @@
 
 import axios from "axios";
 import { useState } from "react";
-import { Check, Code, ImageIcon, MessageSquare, Music, VideoIcon, Zap, ZapIcon } from "lucide-react";
+import { Check, Code, ImageIcon, MessageSquare, Music, VideoIcon, Zap } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -62,7 +62,7 @@ export const ProModal = () => {
       const response = await axios.get("/api/stripe");
 
       window.location.href = response.data.url;
-    } catch (error) {
+    } catch {
       toast.error("Something went wrong");
     } finally {
       setLoading(false);

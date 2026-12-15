@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   MessageSquare,
   Music,
-  MusicIcon,
   Settings,
   VideoIcon,
 } from "lucide-react";

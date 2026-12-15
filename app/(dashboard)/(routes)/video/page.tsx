@@ -2,7 +2,7 @@
 import axios from "axios";
 import * as z from "zod";
 import { Heading } from "@/components/heading";
-import { MessageSquare, Music, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { formSchema } from "./constants";
@@ -17,12 +17,10 @@ import Loader from "@/components/loader";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
 
-type MessageType = string | any[] | null | undefined;
-
 const VideoPage = () => {
   const proModal = useProModal();
   const router = useRouter();
-  const [video, setVideo] = useState<string>();  // Use ChatCompletionMessageParam type for messages
+  const [video, setVideo] = useState<string>(); // Use ChatCompletionMessageParam type for messages
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -42,33 +40,40 @@ const VideoPage = () => {
       setVideo(response.data[0]);
 
       form.reset();
-    } catch (error: any) {
-      
-      if (error?.response?.status === 403) {
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
         proModal.onOpen();
       } else {
         toast.error("Something went wrong");
       }
     } finally {
+      // catch (error: any) {
+
+      //   if (error?.response?.status === 403) {
+      //     proModal.onOpen();
+      //   } else {
+      //     toast.error("Something went wrong");
+      //   }
+      // }
       router.refresh();
     }
   };
 
-  const renderMessageContent = (message: MessageType) => {
-    if (typeof message === "string") {
-      return message;
-    } else if (Array.isArray(message)) {
-      return message.map((part, index) => {
-        if (typeof part === "string") {
-          return <span key={index}>{part}</span>;
-        } else if ("text" in part) {
-          return <span key={index}>{part.text}</span>;
-        }
-        return null;
-      });
-    }
-    return null;
-  };
+  // const renderMessageContent = (message: MessageType) => {
+  //   if (typeof message === "string") {
+  //     return message;
+  //   } else if (Array.isArray(message)) {
+  //     return message.map((part, index) => {
+  //       if (typeof part === "string") {
+  //         return <span key={index}>{part}</span>;
+  //       } else if ("text" in part) {
+  //         return <span key={index}>{part.text}</span>;
+  //       }
+  //       return null;
+  //     });
+  //   }
+  //   return null;
+  // };
 
   return (
     <div>
@@ -112,21 +117,23 @@ const VideoPage = () => {
           </Form>
         </div>
         <div className="space-y-4 mt-4">
-
           {isLoading && (
             <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">
-              <Loader/>
+              <Loader />
             </div>
           )}
           {!video && !isLoading && (
             <div>
-              <Empty lable="No video generated."/>
+              <Empty lable="No video generated." />
             </div>
-          )}      
-                
+          )}
+
           {video && (
-            <video controls className="w-full aspect-video mt-8 rounded-lg border bg-black">
-              <source src={video}  />
+            <video
+              controls
+              className="w-full aspect-video mt-8 rounded-lg border bg-black"
+            >
+              <source src={video} />
             </video>
           )}
         </div>

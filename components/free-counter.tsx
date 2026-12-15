@@ -1,4 +1,4 @@
-"use Client";
+"use client";
 import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";

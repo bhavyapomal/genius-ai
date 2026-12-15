@@ -42,7 +42,6 @@
 //         messages: newMessages,
 //       });
 
-      
 //       setMessages((current) => [...current, userMessages, response.data]);
 //       form.reset();
 //     } catch (error: any) {
@@ -110,7 +109,6 @@
 
 // export default ConversationPage;
 
-
 "use client";
 import axios from "axios";
 import * as z from "zod";
@@ -126,7 +124,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 // Use ChatCompletionMessageParam as requested
-import { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
+// import { ChatCompletionMessageParam } from "openai/resources/chat/completions.mjs";
 import Empty from "@/components/empty";
 import Loader from "@/components/loader";
 import { cn } from "@/lib/utils";
@@ -135,12 +133,17 @@ import { BotAvatar } from "@/components/bot-avatar";
 import { useProModal } from "@/hooks/use-pro-modal";
 import toast from "react-hot-toast";
 
-type MessageType = string | any[] | null | undefined;
+type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
 
 const ConversationPage = () => {
   const proModal = useProModal();
   const router = useRouter();
-  const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([]);  // Use ChatCompletionMessageParam type for messages
+  // const [messages, setMessages] = useState<ChatCompletionMessageParam[]>([]);  // Use ChatCompletionMessageParam type for messages
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -154,22 +157,51 @@ const ConversationPage = () => {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       // Use ChatCompletionMessageParam for the user message
-      const userMessage: ChatCompletionMessageParam = {
-        role: "user",  // This should now work since we're using ChatCompletionMessageParam
+      // const userMessage: ChatCompletionMessageParam = {
+      //   role: "user",  // This should now work since we're using ChatCompletionMessageParam
+      //   content: values.prompt,
+      // };
+
+      const userMessage: ChatMessage = {
+        role: "user",
         content: values.prompt,
       };
       const newMessages = [...messages, userMessage];
 
-      const response = await axios.post("/api/conversation", {
+      // const response = await axios.post("/api/conversation", {
+      //   messages: newMessages,
+      // });
+
+      // // Assuming response.data is an assistant message
+      // setMessages((current) => [...current, userMessage, response.data]);
+
+      const response = await axios.post<{
+        role: "assistant";
+        content: string | null;
+      }>("/api/conversation", {
         messages: newMessages,
       });
 
-      // Assuming response.data is an assistant message
-      setMessages((current) => [...current, userMessage, response.data]);
+      setMessages((current) => [
+        ...current,
+        userMessage,
+        {
+          role: "assistant",
+          content: response.data.content ?? "",
+        },
+      ]);
+
       form.reset();
-    } catch (error: any) {
-      
-      if (error?.response?.status === 403) {
+    } catch (error: unknown) {
+      // catch (error: any) {
+
+      //   if (error?.response?.status === 403) {
+      //     proModal.onOpen();
+      //   } else {
+      //     toast.error("Something went wrong");
+      //   }
+      // }
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
         proModal.onOpen();
       } else {
         toast.error("Something went wrong");
@@ -179,21 +211,21 @@ const ConversationPage = () => {
     }
   };
 
-  const renderMessageContent = (message: MessageType) => {
-    if (typeof message === "string") {
-      return message;
-    } else if (Array.isArray(message)) {
-      return message.map((part, index) => {
-        if (typeof part === "string") {
-          return <span key={index}>{part}</span>;
-        } else if ("text" in part) {
-          return <span key={index}>{part.text}</span>;
-        }
-        return null;
-      });
-    }
-    return null;
-  };
+  // const renderMessageContent = (message: MessageType) => {
+  //   if (typeof message === "string") {
+  //     return message;
+  //   } else if (Array.isArray(message)) {
+  //     return message.map((part, index) => {
+  //       if (typeof part === "string") {
+  //         return <span key={index}>{part}</span>;
+  //       } else if ("text" in part) {
+  //         return <span key={index}>{part.text}</span>;
+  //       }
+  //       return null;
+  //     });
+  //   }
+  //   return null;
+  // };
 
   return (
     <div>
@@ -237,24 +269,32 @@ const ConversationPage = () => {
           </Form>
         </div>
         <div className="space-y-4 mt-4">
-
           {isLoading && (
             <div className="p-8 rounded-lg w-full flex items-center justify-center bg-muted">
-              <Loader/>
+              <Loader />
             </div>
           )}
-          {messages.length ===0 && !isLoading && (
+          {messages.length === 0 && !isLoading && (
             <div>
-              <Empty lable="No conversation started."/>
+              <Empty lable="No conversation started." />
             </div>
-          )}      
-                
+          )}
+
           <div className="flex flex-col-reverse gap-y-4">
             {messages.map((message, index) => (
-              <div key={index} className={cn("p-8 w-full flex item-start gap-x-8 rounded-lg", message.role === "user" ? "bg-white border border-black/10": "bg-muted")}>
-                {message.role === "user" ? <UserAvatar/> : <BotAvatar/>}
+              <div
+                key={index}
+                className={cn(
+                  "p-8 w-full flex item-start gap-x-8 rounded-lg",
+                  message.role === "user"
+                    ? "bg-white border border-black/10"
+                    : "bg-muted",
+                )}
+              >
+                {message.role === "user" ? <UserAvatar /> : <BotAvatar />}
                 <p className="text-bold">
-                {renderMessageContent(message.content)}
+                  {/* {renderMessageContent(message.content)} */}
+                  {message.content}
                 </p>
               </div>
             ))}

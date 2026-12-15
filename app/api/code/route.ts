@@ -1,11 +1,11 @@
+
 import { auth } from "@clerk/nextjs/server";
-import exp from "constants";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import {
-  ChatCompletion,
+import type {
+  ChatCompletionMessageParam,
   ChatCompletionSystemMessageParam,
-} from "openai/resources/index.mjs";
+} from "openai/resources/chat/completions";
 
 import { increaseApiLimit, checkApiLimit } from "@/lib/api-limit";
 import { checkSubscription } from "@/lib/subscription";
@@ -22,8 +22,11 @@ const instructionMessage: ChatCompletionSystemMessageParam = {
 
 export async function POST(req: Request) {
   try {
-    const { userId } = auth();
-    const body = await req.json();
+    const { userId } = await auth();
+
+    const body: { messages?: ChatCompletionMessageParam[] } =
+      await req.json();
+
     const { messages } = body;
 
     if (!userId) {
@@ -36,7 +39,7 @@ export async function POST(req: Request) {
       });
     }
 
-    if (!messages) {
+    if (!Array.isArray(messages) || messages.length === 0) {
       return new NextResponse("Messages are required!", { status: 400 });
     }
 
@@ -44,22 +47,23 @@ export async function POST(req: Request) {
     const isPro = await checkSubscription();
 
     if (!freeTrial && !isPro) {
-      return new NextResponse("Free trial has expired!", { status: 403});
+      return new NextResponse("Free trial has expired!", {
+        status: 403,
+      });
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
+      model: "gpt-4o-mini",
       messages: [instructionMessage, ...messages],
     });
-    
+
     if (!isPro) {
       await increaseApiLimit();
     }
 
     return NextResponse.json(response.choices[0].message);
   } catch (error) {
-
-    console.log("[CODE_ERROR]", error);
+    console.error("[CODE_ERROR]", error);
     return new NextResponse("Internal errors", { status: 500 });
   }
 }

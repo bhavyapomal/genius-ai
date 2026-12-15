@@ -1,4 +1,3 @@
-import { Vault } from "lucide-react";
 import * as z from "zod";
 
 export const formSchema = z.object({

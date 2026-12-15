@@ -1,8 +1,5 @@
 "use client";
 import { FaQuoteLeft } from "react-icons/fa";
-import { Avatar } from "@radix-ui/react-avatar";
-import { Description } from "@radix-ui/react-dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // const testimonials = [
 //     {
